@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Wealth Architect | Master Build</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;700;900&family=Outfit:wght@400;700;900&display=swap');
+        
+        :root { --bg: #f4f7f5; --card: #ffffff; --text: #0f172a; --accent: #065f46; --gold: #92400e; --input-bg: rgba(0,0,0,0.03); --input-text: #0f172a; }
+        .dark { --bg: #020617; --card: #0f172a; --text: #f8fafc; --accent: #10b981; --gold: #fbbf24; --input-bg: #1e293b; --input-text: #f8fafc; }
+        
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text); padding: 2rem 2rem 2rem 6rem; transition: all 0.4s ease; }
+        h1, h2, h3 { font-family: 'Outfit', sans-serif; }
+        
+        .signature { font-family: 'Dancing Script', cursive; font-size: 2.8rem; color: var(--accent); line-height: 1; }
+        .wealth-card { background: var(--card); border: 1px solid rgba(0,0,0,0.05); border-radius: 1.5rem; box-shadow: 0 4px 20px -5px rgba(0,0,0,0.1); }
+        .dark .wealth-card { border-color: rgba(255,255,255,0.1); }
+
+        .input-wealth { background: var(--input-bg); color: var(--input-text); border: 2px solid transparent; border-radius: 0.75rem; padding: 0.8rem; font-weight: 700; outline: none; transition: 0.2s; width: 100%; }
+        .input-wealth:focus { border-color: var(--accent); background: var(--card); }
+        
+        #assetType { appearance: none; background-color: transparent; cursor: pointer; }
+        .dark #assetType { background-color: #0f172a; color: #f8fafc; }
+        .dark #assetType option { background-color: #0f172a; color: #f8fafc; }
+
+        .stat-label { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.5; }
+        .badge { padding: 2px 8px; border-radius: 4px; font-size: 0.6rem; font-weight: 900; text-transform: uppercase; }
+        .badge-good { background: #dcfce7; color: #166534; }
+        .badge-bad { background: #fee2e2; color: #991b1b; }
+        
+        #birthModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.95); backdrop-filter: blur(12px); z-index: 100; display: none; align-items: center; justify-content: center; }
+        #birthModal.active { display: flex; }
+        
+        .milestone-badge { background: linear-gradient(135deg, #065f46, #064e3b); color: white; padding: 4px 12px; border-radius: 99px; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 4px; }
+        
+        .fund-item-text { color: #000000 !important; font-weight: 900; }
+        .dark .fund-item-text { color: #ffffff !important; }
+
+        /* Grade Colors */
+        .grade-survival { color: #ef4444; }
+        .grade-stability { color: #f59e0b; }
+        .grade-freedom { color: #10b981; }
+    </style>
+</head>
+<body class="transition-colors duration-500">
+
+    <div id="birthModal">
+        <div class="bg-white dark:bg-slate-900 p-10 rounded-3xl shadow-2xl text-center max-w-sm border border-slate-800">
+            <h2 class="text-3xl font-black mb-2 uppercase">Architect Login</h2>
+            <p class="text-sm opacity-50 mb-6">Initialize your wealth timeline.</p>
+            <input type="number" id="birthYearInput" placeholder="YYYY" class="input-wealth text-center text-2xl mb-4">
+            <button onclick="setBirthYear()" class="w-full bg-emerald-600 text-white font-black py-4 rounded-xl hover:bg-emerald-500">ACCESS LEDGER</button>
+        </div>
+    </div>
+
+    <aside class="fixed left-6 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-50">
+        <button onclick="saveAndRender()" class="w-12 h-12 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-lg">💾</button>
+        <button onclick="exportToExcel()" class="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-lg text-slate-800 dark:text-white font-bold">📜</button>
+        <button onclick="resetLedger()" class="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-700 flex items-center justify-center shadow-lg">🍂</button>
+        <button onclick="toggleMode()" class="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-lg">🌓</button>
+    </aside>
+
+    <div class="max-w-6xl mx-auto space-y-8">
+        <header class="flex flex-col md:flex-row justify-between items-start gap-6">
+            <div class="flex flex-col gap-2">
+                <h1 class="text-5xl font-black tracking-tight uppercase">Wealth <span class="text-emerald-600">Architect</span></h1>
+                <p class="stat-label text-emerald-600">Strategic Cashflow Allocation Engine</p>
+                <div class="flex items-center gap-4 mt-2">
+                    <span class="signature">Mikko</span>
+                    <div id="milestoneContainer" class="flex gap-2"></div>
+                </div>
+            </div>
+            
+            <div class="wealth-card p-6 flex-1 max-w-xl border-l-4 border-emerald-600">
+                <div class="flex justify-between items-center mb-3">
+                    <select id="assetType" class="text-[10px] font-black uppercase outline-none border-b-2 border-emerald-600 py-1 transition-colors">
+                        <option value="RE">Real Estate (12% Tax)</option>
+                        <option value="MF">Mutual Funds (Tax Exempt)</option>
+                        <option value="ST">Stocks/Div (10% Tax)</option>
+                        <option value="PB">Personal Business (25% Tax)</option>
+                        <option value="LI">Liability (Debt)</option>
+                    </select>
+                    <div class="flex gap-2">
+                        <label class="flex items-center gap-1 text-[9px] font-black"><input type="checkbox" id="useLeverage"> OPM</label>
+                        <label class="flex items-center gap-1 text-[9px] font-black"><input type="checkbox" id="isShielded"> SHIELD</label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <input type="text" id="entryName" placeholder="Item Name" class="input-wealth col-span-2 md:col-span-1">
+                    <input type="number" id="entryVal" placeholder="Value" class="input-wealth">
+                    <input type="number" id="entryFlow" placeholder="Gross CF" class="input-wealth">
+                    <button onclick="processEntry()" class="bg-emerald-600 text-white font-black text-[10px] rounded-lg hover:bg-emerald-500">ACQUIRE</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section class="lg:col-span-2 wealth-card p-8">
+                <div class="flex flex-col md:flex-row justify-between items-start mb-10 gap-4">
+                    <div>
+                        <span class="stat-label">Active Earned Income</span>
+                        <div class="flex items-center text-4xl font-black text-emerald-700 dark:text-emerald-400">
+                            <span class="mr-2 text-2xl">₱</span>
+                            <input type="number" id="incomeInput" placeholder="0" oninput="calculate()" class="bg-transparent outline-none w-64 border-b-2 border-dashed border-slate-200 dark:border-slate-700">
+                        </div>
+                    </div>
+                    <div class="md:text-right">
+                        <span class="stat-label">Net Worth</span>
+                        <p id="totalNetWorth" class="text-4xl font-black mt-2">₱0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-10 border-y py-8 border-slate-100 dark:border-slate-800">
+                    <div><span class="stat-label text-amber-600">🙏 Charity</span><p id="budgetCharity" class="text-xl font-black">₱0</p></div>
+                    <div><span class="stat-label text-emerald-600">📈 Investing</span><p id="budgetInvest" class="text-xl font-black">₱0</p></div>
+                    <div><span class="stat-label text-purple-600">🏆 Reward</span><p id="budgetReward" class="text-xl font-black">₱0</p></div>
+                    <div><span class="stat-label text-slate-400">🏠 Needs</span><p id="budgetNeeds" class="text-xl font-black">₱0</p></div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex justify-between items-end">
+                        <h3 class="text-lg font-black uppercase">Escape the Rat Race</h3>
+                        <div class="text-right">
+                            <span id="freedomPercent" class="text-3xl font-black grade-survival">0%</span>
+                            <span id="freedomAge" class="block stat-label text-amber-600 font-bold">Escape: --</span>
+                        </div>
+                    </div>
+                    <div class="h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <div id="progressBar" class="h-full bg-red-500 transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="wealth-card p-8 flex flex-col">
+                <h3 class="stat-label mb-4 text-center">Allocation Graph</h3>
+                <div class="flex-1 min-h-[250px] relative">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
+                    <span class="stat-label">Inflow Balance</span>
+                    <p id="totalInflowDisplay" class="text-2xl font-black">₱0</p>
+                </div>
+            </section>
+        </main>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12">
+            <div class="wealth-card p-6 border-t-4 border-emerald-500">
+                <h3 class="stat-label mb-6 text-emerald-600 border-b pb-2 border-slate-100 dark:border-slate-800">Asset Column</h3>
+                <ul id="assetList" class="space-y-3"></ul>
+            </div>
+            <div class="wealth-card p-6 border-t-4 border-red-500">
+                <h3 class="stat-label mb-6 text-red-600 border-b pb-2 border-slate-100 dark:border-slate-800">Liability Column</h3>
+                <ul id="debtList" class="space-y-3"></ul>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let chart;
+        let assets = JSON.parse(localStorage.getItem('wa_assets')) || [];
+        let debts = JSON.parse(localStorage.getItem('wa_debts')) || [];
+
+        function toggleMode() { document.documentElement.classList.toggle('dark'); calculate(); }
+
+        function setBirthYear() {
+            const yr = document.getElementById('birthYearInput').value;
+            if(yr > 1900 && yr < 2027) {
+                localStorage.setItem('wealth_birthYear', yr);
+                document.getElementById('birthModal').classList.remove('active');
+                calculate();
+            }
+        }
+
+        function processEntry() {
+            const name = document.getElementById('entryName').value;
+            const val = parseFloat(document.getElementById('entryVal').value) || 0;
+            const flow = parseFloat(document.getElementById('entryFlow').value) || 0;
+            const type = document.getElementById('assetType').value;
+            const isShield = document.getElementById('isShielded').checked;
+            const useLev = document.getElementById('useLeverage').checked;
+
+            if(!name) return;
+
+            if(type === 'LI') {
+                debts.push({ id: Date.now(), name, amt: val, flow: flow });
+            } else {
+                let taxRate = 0;
+                if(type === 'RE') taxRate = isShield ? 0.05 : 0.12;
+                if(type === 'ST') taxRate = 0.10;
+                if(type === 'MF') taxRate = 0;
+                if(type === 'PB') taxRate = isShield ? 0.10 : 0.25;
+
+                assets.push({ id: Date.now(), name, val, flow, taxRate, type, isLev: false });
+            }
+            saveAndRender();
+            ['entryName','entryVal','entryFlow'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function deleteItem(type, id) {
+            if(type === 'asset') assets = assets.filter(a => a.id !== id);
+            else debts = debts.filter(d => d.id !== id);
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('wa_assets', JSON.stringify(assets));
+            localStorage.setItem('wa_debts', JSON.stringify(debts));
+            localStorage.setItem('wa_income', document.getElementById('incomeInput').value);
+            renderLists(); calculate();
+        }
+
+        function renderLists() {
+            const aL = document.getElementById('assetList'), dL = document.getElementById('debtList');
+            aL.innerHTML = ''; dL.innerHTML = '';
+            assets.forEach(a => {
+                const taxLeak = a.flow * a.taxRate;
+                const netFlow = a.flow - taxLeak;
+                const capRate = a.val > 0 ? ((netFlow * 12) / a.val) * 100 : 0;
+                const isMF = a.type === 'MF';
+                
+                aL.innerHTML += `<li class="flex justify-between p-4 bg-slate-50 dark:bg-slate-800/30 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <p class="stat-label ${isMF ? 'fund-item-text' : ''}">${a.name}</p> 
+                            <span class="badge ${capRate >= 8 ? 'badge-good' : 'badge-bad'}">${capRate >= 8 ? 'Good' : 'Bad'}</span>
+                        </div>
+                        <p class="font-black text-xs">₱${a.val.toLocaleString()} <span class="opacity-40 font-normal ml-2">${capRate.toFixed(1)}% Cap</span></p>
+                    </div>
+                    <div class="text-right flex items-center gap-4">
+                        <div>
+                            <p class="stat-label">Net CF</p>
+                            <p class="text-emerald-500 font-bold">+${Math.round(netFlow).toLocaleString()}</p>
+                            ${taxLeak > 0 ? `<p class="text-[8px] text-red-500 font-bold">Leak: -${Math.round(taxLeak).toLocaleString()}</p>` : ''}
+                        </div>
+                        <button onclick="deleteItem('asset', ${a.id})" class="text-slate-400 hover:text-red-500">✕</button>
+                    </div></li>`;
+            });
+            debts.forEach(d => {
+                dL.innerHTML += `<li class="flex justify-between p-4 bg-red-50/10 dark:bg-red-900/10 rounded-xl border border-red-100/20 dark:border-red-900/20">
+                    <div><p class="stat-label">${d.name}</p><p class="font-black text-xs">₱${d.amt.toLocaleString()}</p></div>
+                    <div class="text-right flex items-center gap-4">
+                        ${d.flow > 0 ? `<div><p class="stat-label">Drain</p><p class="text-red-500 font-bold">-${d.flow.toLocaleString()}</p></div>` : ''}
+                        <button onclick="deleteItem('debt', ${d.id})" class="text-slate-400 hover:text-red-500">✕</button>
+                    </div></li>`;
+            });
+        }
+
+        function calculate() {
+            const birthY = parseInt(localStorage.getItem('wealth_birthYear')) || 1995;
+            const currentAge = new Date().getFullYear() - birthY;
+            const earned = parseFloat(document.getElementById('incomeInput').value) || 0;
+
+            let netPassive = 0;
+            const totalAssets = assets.reduce((s, a) => s + a.val, 0);
+            const totalDebt = debts.reduce((s, d) => s + d.amt, 0);
+            const debtDrain = debts.reduce((s, d) => s + (d.flow || 0), 0);
+
+            assets.forEach(a => { netPassive += (a.flow * (1 - a.taxRate)); });
+            netPassive -= debtDrain;
+
+            const totalInflow = earned + netPassive;
+            const charity = totalInflow * 0.10;
+            const invest = totalInflow * 0.20;
+            const reward = totalInflow * 0.10;
+            const needs = totalInflow * 0.60;
+
+            document.getElementById('budgetCharity').innerText = "₱" + Math.round(charity).toLocaleString();
+            document.getElementById('budgetInvest').innerText = "₱" + Math.round(invest).toLocaleString();
+            document.getElementById('budgetReward').innerText = "₱" + Math.round(reward).toLocaleString();
+            document.getElementById('budgetNeeds').innerText = "₱" + Math.round(needs).toLocaleString();
+            document.getElementById('totalInflowDisplay').innerText = "₱" + Math.round(totalInflow).toLocaleString();
+            
+            const netWorth = totalAssets - totalDebt;
+            document.getElementById('totalNetWorth').innerText = "₱" + netWorth.toLocaleString();
+
+            const progress = needs > 0 ? (netPassive / needs) * 100 : 0;
+            const pBar = document.getElementById('progressBar');
+            const pText = document.getElementById('freedomPercent');
+            
+            pText.innerText = Math.max(0, Math.floor(progress)) + "%";
+            pBar.style.width = Math.min(Math.max(0, progress), 100) + "%";
+
+            // Grade Logic
+            if(progress < 31) { pText.className = "text-3xl font-black grade-survival"; pBar.className = "h-full bg-red-500 transition-all"; }
+            else if(progress < 71) { pText.className = "text-3xl font-black grade-stability"; pBar.className = "h-full bg-amber-500 transition-all"; }
+            else { pText.className = "text-3xl font-black grade-freedom"; pBar.className = "h-full bg-emerald-500 transition-all"; }
+            
+            const ageEl = document.getElementById('freedomAge');
+            if (progress >= 100) ageEl.innerText = "STATUS: ESCAPED";
+            else {
+                const gap = needs - netPassive;
+                const years = invest > 0 ? (gap / (invest / 12)) / 12 : 99;
+                ageEl.innerText = `Escape Projection: Age ${Math.ceil(currentAge + Math.max(0, years))}`;
+            }
+
+            const mContainer = document.getElementById('milestoneContainer');
+            mContainer.innerHTML = '';
+            if (netWorth > 1000000) mContainer.innerHTML += `<span class="milestone-badge">🏛️ Architect</span>`;
+            if (progress >= 100) mContainer.innerHTML += `<span class="milestone-badge">🔥 Legend</span>`;
+
+            updateChart(charity, invest, reward, needs);
+        }
+
+        function updateChart(c, i, r, n) {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            if(chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Alloc'],
+                    datasets: [
+                        { label: 'Charity', data: [c], backgroundColor: '#d97706' },
+                        { label: 'Investing', data: [i], backgroundColor: '#059669' },
+                        { label: 'Reward', data: [r], backgroundColor: '#9333ea' },
+                        { label: 'Needs', data: [n], backgroundColor: '#475569' }
+                    ]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, display: false },
+                        y: { stacked: true, grid: { display: false }, ticks: { display: false } }
+                    },
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10, weight: '900' }, color: isDark ? '#fff' : '#000' } }
+                    } 
+                }
+            });
+        }
+
+        function exportToExcel() {
+            let csv = "Wealth Architect Statement\nType,Name,Value,Flow\n";
+            assets.forEach(a => csv += `Asset,${a.name},${a.val},${a.flow}\n`);
+            debts.forEach(d => csv += `Liability,${d.name},${d.amt},-${d.flow}\n`);
+            const blob = new Blob([csv], { type: 'text/csv' }), a = document.createElement('a');
+            a.href = window.URL.createObjectURL(blob); a.download = 'architect_ledger.csv'; a.click();
+        }
+
+        function resetLedger() { if(confirm("Erase all data?")) { localStorage.clear(); location.reload(); } }
+
+        window.onload = () => {
+            if(!localStorage.getItem('wealth_birthYear')) document.getElementById('birthModal').classList.add('active');
+            document.getElementById('incomeInput').value = localStorage.getItem('wealth_income') || "";
+            renderLists(); calculate();
+        };
+    </script>
+</body>
+</html>
